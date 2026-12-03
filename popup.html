@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  :root {
+    --navy-900: #092049; --navy-700: #1D345D; --blue-600: #35548D;
+    --orange: #FF6600; --orange-dark: #E55A00;
+    --bg: #FCFDFF; --tint: #EEF3FF; --line: #D9E1F2; --text: #11181C; --muted: #5C6B80;
+  }
+  * { box-sizing: border-box; }
+  body { width: 400px; margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.4 Onest, "Segoe UI", system-ui, sans-serif; }
+  header { background: var(--navy-900); color: #fff; padding: 10px 16px; display: flex; align-items: center; gap: 14px; }
+  header .logo { height: 40px; width: auto; display: block; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 600; }
+  main { padding: 14px 16px 16px; }
+  .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-bottom: 12px; }
+  .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .title { font-weight: 600; color: var(--blue-600); margin-bottom: 6px; }
+  label { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+  input[type=radio], input[type=checkbox] { accent-color: var(--orange); width: 16px; height: 16px; }
+  input[type=date] { font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; color: var(--text); background: #fff; }
+  input[type=date]:disabled { background: var(--tint); color: var(--muted); }
+  .buttons { display: flex; gap: 8px; }
+  button { font: inherit; font-weight: 600; border-radius: 8px; padding: 9px 16px; cursor: pointer; border: 2px solid var(--navy-700); }
+  #go { background: var(--navy-700); color: #fff; flex: 1; }
+  #go:hover:not(:disabled) { background: var(--navy-900); }
+  #save { background: #fff; color: var(--navy-700); }
+  #save:hover:not(:disabled) { background: var(--tint); }
+  button:disabled { opacity: .5; cursor: default; }
+  #status { color: var(--muted); font-size: 13px; margin: 0 0 12px; }
+  #status a { color: var(--orange-dark); }
+  #totals { display: none; }
+  #totals.on { display: block; }
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+  .tile { background: var(--tint); border-radius: 12px; padding: 8px 10px; }
+  .tile b { display: block; font-size: 20px; color: var(--navy-700); }
+  .tile span { font-size: 12px; color: var(--muted); }
+  details { margin-top: 12px; }
+  summary { cursor: pointer; font-weight: 600; color: var(--blue-600); }
+  details pre { max-height: 240px; overflow: auto; font: 11px/1.45 Consolas, monospace; background: var(--tint);
+                border-radius: 12px; padding: 10px; white-space: pre-wrap; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+  <header><img src="logo.svg" alt="СФУ" class="logo"><h1>Баллы ПГАС</h1></header>
+  <main>
+    <div class="panel">
+      <div class="title">Баллы на</div>
+      <div class="row">
+        <label><input type="radio" name="when" value="today" checked> сегодня</label>
+        <label><input type="radio" name="when" value="date"> дату</label>
+        <input type="date" id="date" disabled>
+      </div>
+      <div class="title" style="margin-top:10px">Достижения</div>
+      <label><input type="checkbox" id="unv"> учитывать неверифицированные</label>
+    </div>
+    <div class="buttons"><button id="go">Посчитать</button><button id="save" disabled>Скачать .txt</button></div>
+    <p id="status">Откройте страницу «Достижения» в Мой СФУ и нажмите «Посчитать».</p>
+    <div id="totals">
+      <div class="tiles" id="tiles"></div>
+    </div>
+    <details id="det" hidden><summary>Подробно</summary><pre id="full"></pre></details>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
