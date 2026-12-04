@@ -6,6 +6,11 @@
           "version": "1.1",
           "update_link": "https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/releases/download/v1.1/pgasplusplus-1.1.xpi",
           "update_hash": "sha256:0e3eca6cff6ec9665dd37dd802dca5d501f31644a35ae95f6ec1671b9f97a43b"
+        },
+        {
+          "version": "1.2",
+          "update_link": "https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/releases/download/v1.2/pgasplusplus-1.2.xpi",
+          "update_hash": "sha256:92882caa025ae607b3a5e6cceb0921b51a662d41187fb7422af6cce97a238b24"
         }
       ]
     }
