@@ -29,7 +29,8 @@ async function run(refresh) {
     lastText = r.text;
     $("status").textContent = `Готово, достижений: ${r.count}, из них неверифицированных: ${r.unverified}.`;
     const f = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
-    const names = { public: "Общественная", science: "Научная", study: "Учебная" };
+    const names = r.labels || { study: "Учебная", science: "Научная", public: "Общественная",
+      culture: "Культурно-творческая", sport: "Спортивная" };
     $("tiles").innerHTML = Object.entries(names)
       .map(([k, n]) => `<div class="tile"><b>${f(r.totals[k])}</b><span>${n}</span></div>`).join("");
     $("totals").classList.add("on");
