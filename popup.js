@@ -17,7 +17,8 @@ async function run(refresh) {
   }
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   if (!tab || !(tab.url || "").startsWith(LIST_URL)) {
-    $("status").innerHTML = `Откройте страницу <a href="${LIST_URL}" target="_blank">${LIST_URL}</a>, войдите в аккаунт и нажмите снова.`;
+    const link = Object.assign(document.createElement("a"), { href: LIST_URL, target: "_blank", textContent: LIST_URL });
+    $("status").replaceChildren("Откройте страницу ", link, ", войдите в аккаунт и нажмите снова.");
     return;
   }
   $("go").disabled = true;
@@ -31,8 +32,13 @@ async function run(refresh) {
     const f = (n) => String(Math.round(n * 100) / 100).replace(".", ",");
     const names = r.labels || { study: "Учебная", science: "Научная", public: "Общественная",
       culture: "Культурно-творческая", sport: "Спортивная" };
-    $("tiles").innerHTML = Object.entries(names)
-      .map(([k, n]) => `<div class="tile"><b>${f(r.totals[k])}</b><span>${n}</span></div>`).join("");
+    $("tiles").replaceChildren(...Object.entries(names).map(([k, n]) => {
+      const tile = document.createElement("div");
+      tile.className = "tile";
+      tile.append(Object.assign(document.createElement("b"), { textContent: f(r.totals[k] || 0) }),
+        Object.assign(document.createElement("span"), { textContent: n }));
+      return tile;
+    }));
     $("totals").classList.add("on");
     $("full").textContent = r.text;
     $("det").hidden = false;
