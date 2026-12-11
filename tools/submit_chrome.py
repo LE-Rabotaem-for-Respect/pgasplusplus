@@ -41,7 +41,8 @@ def main():
         if result.get("uploadState") != "IN_PROGRESS":
             break
         time.sleep(5)
-        result = request(host + path + ":fetchStatus", token=token)
+        status = request(host + path + ":fetchStatus", token=token)
+        result = {"uploadState": status.get("lastAsyncUploadState")}
     if result.get("uploadState") != "SUCCEEDED":
         raise SystemExit("Upload incomplete. Check Developer Dashboard.")
     request(host + path + ":publish", b"{}", token)
