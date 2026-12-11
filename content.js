@@ -252,6 +252,8 @@ const PGAS = (() => {
         return R(0, `журнал ${a.index || "без индексации"} — баллы только за Scopus/WoS и ВАК`);
       }
       case "sci_proc":
+        if (/(?:^|[^а-яёa-z])проспект[\s‑–—-]+свободный(?![а-яёa-z])/i.test(a.collection))
+          return R(10, "исключение: сборник «Проспект Свободный» — как журнал ВАК");
         return /scopus|web of science core/i.test(a.index) ? R(10, "табл. 5: сборник Scopus/WoS")
           : R(0, `сборник ${a.index || "без индексации"} — баллы только за Scopus/WoS`);
       case "sci_book":
@@ -405,7 +407,7 @@ const PGAS = (() => {
     } else if (cat.startsWith("Публикации в научных журналах")) {
       set("science", "sci_journal", { index: block("Журнал, индексируемый в") });
     } else if (cat.startsWith("Публикации в сборниках")) {
-      set("science", "sci_proc", { index: block("Сборник, индексируемый в") });
+      set("science", "sci_proc", { collection: val("Название сборника"), index: block("Сборник, индексируемый в") });
     } else if (cat.startsWith("Научные, учебные, методические")) {
       set("science", "sci_book", { kindText: val("Вид публикации") });
     } else if (cat.startsWith("Интеллектуальная собственность")) {
