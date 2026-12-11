@@ -1,9 +1,19 @@
-# ПГАС++ — расширение для браузера
+# <img src="icons/icon128.png" width="48" height="48" align="absmiddle" alt=""> ПГАС++ — расширение для браузера
 
 Работает в Chrome, Edge, Яндекс Браузере (и других на Chromium) и в Firefox.
 Читает ваши достижения на странице «Мой СФУ» под вашей сессией, считает баллы ПГАС
 с учётом давности по п. 1.8 алгоритма (последние 6 месяцев — ×1, от 6 до 12 месяцев — ×0,5, старше года не учитывается)
 и даёт скачать `pgas_result.txt`. Никуда ничего не отправляет.
+
+## Скриншоты
+
+На скриншотах показаны вымышленные достижения. Нажмите на изображение, чтобы открыть его в полном размере.
+
+| Баллы по номинациям | Дата и параметры расчёта |
+| :---: | :---: |
+| <a href="docs/screenshots/01-results.png"><img src="docs/screenshots/01-results.png" width="350" alt="Баллы по пяти номинациям"></a> | <a href="docs/screenshots/02-options.png"><img src="docs/screenshots/02-options.png" width="350" alt="Выбор даты и учёт неверифицированных достижений"></a> |
+| **Начальный экран** | **Подробный расчёт** |
+| <a href="docs/screenshots/03-start.png"><img src="docs/screenshots/03-start.png" width="350" alt="Начальный экран перед расчётом"></a> | <a href="docs/screenshots/04-details.png"><img src="docs/screenshots/04-details.png" width="350" alt="Расчёт баллов по каждому достижению"></a> |
 
 ## Установка
 
