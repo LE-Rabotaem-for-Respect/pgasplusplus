@@ -1,0 +1,52 @@
+name: Firefox Add-ons
+on:
+  push:
+    branches: [main]
+    paths: [manifest.json]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Submit the current version to Mozilla for review
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: firefox-store
+  cancel-in-progress: false
+
+jobs:
+  firefox:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test and package
+        run: |
+          node --check popup.js
+          node --test tools/publications.test.js
+          python3 tools/build_zip.py --amo
+          unzip -q dist/*-amo.zip -d dist/firefox
+          npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts --no-audit --no-fund web-ext@10.10.0
+          "$RUNNER_TEMP/amo/node_modules/.bin/web-ext" lint --source-dir dist/firefox
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: firefox-amo
+          path: dist/*-amo.zip
+          if-no-files-found: error
+      - name: Submit listed version
+        if: github.event_name == 'push' || inputs.publish
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_JWT_ISSUER }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+        run: |
+          if [[ -z "$WEB_EXT_API_KEY" || -z "$WEB_EXT_API_SECRET" ]]; then
+            echo "::warning::Set AMO_JWT_ISSUER and AMO_JWT_SECRET to enable Mozilla submissions."
+            if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then exit 1; fi
+            exit 0
+          fi
+          "$RUNNER_TEMP/amo/node_modules/.bin/web-ext" sign --source-dir dist/firefox --channel listed --approval-timeout 0

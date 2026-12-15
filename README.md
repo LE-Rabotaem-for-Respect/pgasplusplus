@@ -1,5 +1,7 @@
 # <img src="icons/icon128.png" width="48" height="48" align="absmiddle" alt=""> ПГАС++ — расширение для браузера
 
+[![Установить ПГАС++ в Firefox](https://img.shields.io/badge/Установить_в_Firefox-FF7139?style=for-the-badge&logo=firefoxbrowser&logoColor=white)](https://addons.mozilla.org/ru/firefox/addon/pgasplusplus/)
+
 Работает в Chrome, Edge, Яндекс Браузере (и других на Chromium) и в Firefox.
 Читает ваши достижения на странице «Мой СФУ» под вашей сессией, считает баллы ПГАС
 с учётом давности по п. 1.8 алгоритма (последние 6 месяцев — ×1, от 6 до 12 месяцев — ×0,5, старше года не учитывается)
@@ -23,13 +25,15 @@
 2. Включите «Режим разработчика».
 3. «Загрузить распакованное расширение» → выберите папку которую скачали.
 
-**Firefox (постоянная установка, с автообновлением)**
-1. Откройте страницу [последнего релиза](https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/releases/latest)
-   и нажмите на файл `pgasplusplus-<версия>.xpi` в разделе Assets.
-2. Firefox предложит установить расширение — нажмите «Добавить» и разрешите доступ к `i.sfu-kras.ru`.
-   Если файл просто скачался: `about:addons` → ⚙ → «Установить дополнение из файла…» → выберите его.
-3. Нужен Firefox 140 или новее. Расширение подписано Mozilla и не пропадает после перезапуска.
-   Начиная с версии 1.2 оно обновляется само (Firefox проверяет `updates.json` в этом репозитории).
+**Firefox (постоянная установка)**
+
+1. Откройте [ПГАС++ в Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/pgasplusplus/) и нажмите «Добавить в Firefox».
+2. Разрешите доступ к `i.sfu-kras.ru`. Для установки нужен Firefox 140+ на компьютере или 142+ на Android.
+
+Версия из магазина получает обновления через Mozilla. Также можно скачать подписанный файл
+`.xpi` из [GitHub Releases](https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/releases/latest)
+и установить через `about:addons` → ⚙ → «Установить дополнение из файла…».
+Сборки с собственным адресом обновлений начиная с 1.2 проверяют `updates.json` на GitHub.
 
 **Firefox (временно, для разработки)**
 1. Откройте `about:debugging#/runtime/this-firefox`.
