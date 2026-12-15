@@ -1,4 +1,4 @@
-name: Chrome Web Store
+name: Chromium releases
 on:
   release:
     types: [published]
@@ -8,7 +8,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: chrome-store
+  group: chrome-store-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -22,14 +22,21 @@ jobs:
       - run: |
           node --check content.js
           node --check popup.js
+          node --check updates-popup.js
+          node --test tools/*.test.js
           python3 tools/build_chrome.py
+          python3 tools/build_chrome.py --github
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            version=$(node -p "require('./manifest.json').version")
+            [[ "$GITHUB_REF_NAME" == "v$version" || "$GITHUB_REF_NAME" == "chromium-v$version" ]]
+          fi
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: chrome-store
-          path: dist/pgasplusplus-chrome.zip
+          name: chromium-github
+          path: dist/github/pgasplusplus-chrome.zip
           if-no-files-found: error
       - name: Submit for review
-        if: vars.CWS_PUBLISHER_ID != '' && vars.CWS_EXTENSION_ID != ''
+        if: github.event_name != 'pull_request' && !startsWith(github.ref_name, 'chromium-') && vars.CWS_PUBLISHER_ID != '' && vars.CWS_EXTENSION_ID != ''
         env:
           CWS_PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           CWS_EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
@@ -37,3 +44,18 @@ jobs:
           CWS_CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
           CWS_REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
         run: python3 tools/submit_chrome.py
+
+  attach:
+    needs: package
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Attach Chromium ZIP without overwriting existing assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh run download "$GITHUB_RUN_ID" -R "$GITHUB_REPOSITORY" -n chromium-github
+          gh release upload "$GITHUB_REF_NAME" pgasplusplus-chrome.zip -R "$GITHUB_REPOSITORY"

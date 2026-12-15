@@ -41,11 +41,32 @@
   summary { cursor: pointer; font-weight: 600; color: var(--blue-600); }
   details pre { max-height: 240px; overflow: auto; font: 11px/1.45 Consolas, monospace; background: var(--tint);
                 border-radius: 12px; padding: 10px; white-space: pre-wrap; margin: 8px 0 0; }
+  #check-update { margin-left:auto; background:#1d345d; color:white; padding:4px 9px; font-size:12px; }
+  #check-update:hover { border-color:var(--orange); }
+  #update-panel { background:var(--tint); color:var(--navy-900); }
+  #update-panel a { color:var(--blue-600); }
+  #update-panel #download-update { display:inline-block; padding:7px 12px; border-radius:8px;
+    background:var(--navy-700); color:white; text-decoration:none; margin:8px 0; }
+  #update-panel p { margin:0; font-size:13px; }
+  #release-notes { white-space:pre-wrap; overflow-wrap:anywhere; max-height:120px; overflow:auto; }
+  #update-status:not(:empty) { font-size:13px; margin-bottom:10px; }
 </style>
 </head>
 <body>
-  <header><img src="logo.svg" alt="СФУ" class="logo"><h1>Баллы ПГАС</h1></header>
+  <header><img src="logo.svg" alt="СФУ" class="logo"><h1>Баллы ПГАС</h1>
+    <button hidden id="check-update" title="Проверить обновления"></button>
+  </header>
   <main>
+    <div id="update-status" role="status"></div>
+    <section class="panel" id="update-panel" hidden>
+      <strong id="new-version"></strong><br>
+      <a id="download-update" target="_blank" rel="noreferrer">Скачать обновление ZIP</a>
+      <p>Распакуйте архив в папку расширения с заменой файлов. На странице расширений нажмите ↻ и обновите вкладку «Мой СФУ».</p>
+      <details><summary>Что изменилось</summary>
+        <p id="release-notes"></p>
+        <a id="release-page" target="_blank" rel="noreferrer">Открыть релиз на GitHub</a>
+      </details>
+    </section>
     <div class="panel">
       <div class="title">Баллы на</div>
       <div class="row">
