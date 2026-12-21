@@ -32,11 +32,11 @@ const PGAS = (() => {
   // Таблица 3: 1, 2, 3 место, лауреат, очное/онлайн участие, заочное участие
   const T3 = [
     [/scopus|web of science/i, "Международная конф. Scopus/WoS", [15, 14, 13, 10, 10, 0]],
-    [/междунар/i,               "Международный",                  [15, 14, 13, 8, 4, 0]],
+    [/^междунар/i,              "Международный",                  [15, 14, 13, 8, 4, 0]],
     [/всеросс/i,                "Всероссийский",                  [9, 8, 7, 5, 2, 0]],
     [/ведомств/i,               "Ведомственный",                  [8, 7, 6, 4, 1, 0]],
     [/регион|межрегион|окруж/i, "Региональный",                   [7, 6, 5, 3, 1, 0]],
-    [/внутривуз|институт|город/i, "Внутривузовский",              [6, 5, 4, 2, 1, 0]],
+    [/внутривуз|межвуз|институт|город/i, "Внутривузовский",              [6, 5, 4, 2, 1, 0]],
   ];
 
   // ------------------------------------------------------------ 5. Общественная
@@ -102,10 +102,10 @@ const PGAS = (() => {
 
   // ------------------------------------------------------------ 7. Спортивная
   // Таблица 14: [проверка уровня, 1, 2, 3 место, участник]. Порядок важен: от частного к общему.
-  const J = "(среди студентов|юниор)";
+  const J = "(?:среди (?:студентов|юниор)|юниор)";
   const T14 = [
     [/^олимпийские игры/i, [50, 40, 30, 10]],
-    [/чемпионат\S* мира .*не олимпийским/i, [20, 15, 10, 5]],
+    [/чемпионат\S* мира .*не\s*олимпийским/i, [20, 15, 10, 5]],
     [/чемпионат\S* мира .*олимпийским/i, [30, 20, 10, 6]],
     [/^всемирная универсиада/i, [15, 12, 10, 4]],
     [new RegExp(`^первенство мира ${J}`, "i"), [12, 10, 8, 1]],
@@ -128,12 +128,12 @@ const PGAS = (() => {
     [new RegExp(`^кубок россии.*${J}|^всероссийские соревнования среди студентов`, "i"), [7, 5, 4, 0.5]],
     [new RegExp(`^(чемпионат|первенство) (сфо|сибирского федерального округа).*${J}`, "i"), [4, 2.5, 1.5, 0.2]],
     [/^(чемпионат|первенство) (сфо|сибирского федерального округа)/i, [5, 3, 2, 0.2]],
-    [/^кубок (сибирского федерального округа|красноярского края)|^краевые соревнования по фиджитал/i, [1, 0.5, 0.2, 0.1]],
+    [/^кубок (сфо|сибирского федерального округа|красноярского края)|^краевые соревнования по фиджитал/i, [1, 0.5, 0.2, 0.1]],
     [new RegExp(`^(чемпионат|первенство) (красноярского края|республики хакасия).*${J}`, "i"), [2, 1, 0.5, 0.1]],
     [/^региональный этап асск|^дополнительный \(региональный\) этап асск/i, [2, 1, 0.5, 0.1]],
     [/^краевая универсиада|^региональный этап всероссийских|^асб дивизион|^(чемпионат|первенство) (красноярского края|республики хакасия)|^фестиваль массового студенческого спорта|фиджитал спорт/i, [3, 2, 1, 0.2]],
     [/^(чемпионат|первенство) (города )?(красноярска|абакана|лесосибирска)|^кубок города красноярска/i, [0.1, 0.1, 0.1, 0.1]],
-    [/^спартакиада|^чемпионат сфу|^основной \(внутривузовский\) этап асск|^фиджитал соревнования/i, [0.7, 0.7, 0.7, 0.7]],
+    [/^внутривузовские соревнования|^универ-лига|^спартакиада|^чемпионат сфу|^основной \(внутривузовский\) этап асск|^фиджитал соревнования/i, [0.7, 0.7, 0.7, 0.7]],
   ];
   // Таблица 15: спортивные звания
   const T15 = [[/заслуженный мастер спорта/i, 4], [/международного класса/i, 3], [/мастер спорта/i, 2]];
@@ -201,7 +201,7 @@ const PGAS = (() => {
     t = (t || "").toLowerCase();
     if (/сторонн/.test(t)) return 3;
     if (/с участием/.test(t)) return 2;
-    if (/самостоятельно|организуем/.test(t)) return 1;
+    if (/самостоятельно|организуем\S* университетом|организован\S* университетом/.test(t)) return 1;
     return null;
   };
   const stageOf = (t) => (/полуфинал/i.test(t || "") ? "полуфинал" : /отборочн/i.test(t || "") ? "отбор" : "финал");
@@ -212,17 +212,22 @@ const PGAS = (() => {
   function basePoints(a) {
     const R = (p, why) => [p, why];
     const MANUAL = (why) => [null, why];
+    if (a.paid) return R(0, "п. 1.10: выполнение работы по договору");
+    if (a.noDecay && a.currentAge === false) return R(0, "п. 7.7: другая возрастная ступень");
+    if (a.section === "public" && a.excludedWork) return R(0, "исключённый вид деятельности (п. 5.17)");
+    if (a.section === "public" && tooShort(a)) return R(0, "табл. 10–11: недостаточный срок деятельности");
     switch (a.rule) {
       // ---------- учебная
       case "study_comp": {
-        const lvl = studyLevel(a.level);
+        if (/(?:^|\|\s*)(городск|муниципальн)/i.test(a.level)) return R(0, "городской или муниципальный уровень (п. 3.3.11)");
+        const lvl = studyLevel(a.level) || (/окружн/i.test(a.level) ? "Региональный" : null);
         if (!lvl) return MANUAL(`уровень «${a.level}» не распознан`);
         if (lvl === "Внутривузовский") return R(0, "внутривузовский/городской уровень (п. 3.3.11)");
         const stage = stageOf(a.stage);
         if (stage === "отбор") return R(0, "отборочный этап не учитывается");
         const p = placeNo(a.place);
         const laureate = /лауреат/i.test(a.place || "");
-        if (!p && !laureate) return R(0, `${a.place || "участие"} — баллы только за 1–3 место и лауреата`);
+        if (!(p >= 1 && p <= 3) && !laureate) return R(0, `${a.place || "участие"} — баллы только за 1–3 место и лауреата`);
         const key = `${lvl}|${lvl === "Международный" || lvl === "Всероссийский" ? stage : ""}`;
         const prof = /^проф/i.test(a.profile || "");
         const row = T1[key][prof ? 0 : 1];
@@ -243,16 +248,18 @@ const PGAS = (() => {
         const p = placeNo(a.place);
         if (p >= 1 && p <= 3) return R(row[p - 1], `табл. 3: ${r[1]}, ${p} место`);
         if (/лауреат|специальн/i.test(a.place || "")) return R(row[3], `табл. 3: ${r[1]}, лауреат`);
+        if (a.talk === false || /без доклада|слушател/i.test(a.form)) return R(0, "участие без доклада (стр. 9)");
+        if (!a.form) return MANUAL("не указана форма участия в научном мероприятии");
         return /заоч/i.test(a.form || "") ? R(row[5], `табл. 3: ${r[1]}, заочное участие`)
           : R(row[4], `табл. 3: ${r[1]}, очное/онлайн участие`);
       }
       case "sci_journal": {
-        if (/scopus|web of science core/i.test(a.index)) return R(20, "табл. 5: журнал Scopus/WoS");
+        if (/scopus|web of science/i.test(a.index)) return R(20, "табл. 5: журнал Scopus/WoS");
         if (/ВАК/i.test(a.index)) return R(10, "табл. 5: журнал ВАК");
         return R(0, `журнал ${a.index || "без индексации"} — баллы только за Scopus/WoS и ВАК`);
       }
       case "sci_proc":
-        return /scopus|web of science core/i.test(a.index) ? R(10, "табл. 5: сборник Scopus/WoS")
+        return /scopus|web of science/i.test(a.index) ? R(10, "табл. 5: сборник Scopus/WoS")
           : R(0, `сборник ${a.index || "без индексации"} — баллы только за Scopus/WoS`);
       case "sci_book":
         return /монограф/i.test(a.kindText) ? R(5, "табл. 5: монография") : R(0, `${a.kindText || "публикация"} — баллы только за монографию`);
@@ -267,12 +274,20 @@ const PGAS = (() => {
         return R(15, "табл. 4: выполнение НИР/ОКР");
       // ---------- общественная
       case "pub_event": {
+        const missing = [!a.group && "группа", !a.level && "уровень", !a.status && "роль"].filter(Boolean);
+        if (missing.length) return MANUAL("не найдены данные мероприятия: " + missing.join(", "));
         const g = groupNo(a.group);
         const role = roleIdx(a.status);
         if (role == null) return MANUAL(`статус «${a.status}» не распознан`);
+        if (a.internal) return R(0, "п. 5.17.2: внутренняя деятельность");
+        if (role === 4 && a.selection === false && a.referral === false)
+          return R(0, "п. 5.17.1: нет отбора или направления");
+        if (g === 3 && !/спортив/i.test(a.group) && (a.government === false ||
+            (a.local === false && !["Россия", "Федеральный округ"].includes(publicLevel(a.level)))))
+          return R(0, "п. 5.10: условия стороннего мероприятия не выполнены");
         if (/спортив/i.test(a.group)) {
           const li = sportLevel(a.level);
-          const key = ["руководитель", "руководитель", "организатор", "волонтер", null][role];
+          const key = [null, "руководитель", "организатор", "волонтер", null][role];
           if (!g || li == null || !key) return MANUAL(`спортивное мероприятие: «${a.group} / ${a.level} / ${a.status}» не распознано`);
           const pts = T7[g][key][li];
           if (pts == null) return R(0, `табл. 7: роль «${key}» на уровне «${T7_LEVELS[li]}» не предусмотрена`);
@@ -288,14 +303,16 @@ const PGAS = (() => {
         const org = /организ/i.test(a.status);
         if (!org && !/волонт/i.test(a.status)) return MANUAL(`статус «${a.status}» не распознан`);
         const t = (a.kindText || "").toLowerCase();
-        const row = /позиционир/.test(t) ? [4, 3, "позиционирующий"] : /не относящ/.test(t) ? [2, 1, "не относящийся к деятельности"]
+        const row = /позиционир/.test(t) ? [4, 3, "позиционирующий"] : /не относящ|вне официальн|не в официальн|не публику|за пределами официальн/.test(t) ? [2, 1, "не относящийся к деятельности"]
           : /относящ/.test(t) ? [3, 2, "о деятельности объединения/института"] : null;
         if (!row) return MANUAL(`тип видеоролика «${a.kindText}» не распознан`);
         return R(org ? row[0] : row[1], `табл. 9: ${row[2]} / ${org ? "организатор" : "волонтёр"}`);
       }
       case "pub_media": {
         const org = /организ/i.test(a.status);
-        const uni = /университет\)/i.test(a.group);
+        if (!org && !/волонт/i.test(a.status)) return MANUAL("не указана роль в медиасопровождении");
+        const uni = /университет/i.test(a.group) && !/институт/i.test(a.group);
+        if (!uni && !/институт/i.test(a.group)) return MANUAL("не указан уровень медиасопровождения");
         return R(uni ? (org ? 4 : 3) : (org ? 3 : 2), `табл. 9.1: ${uni ? "уровень университета" : "уровень института"} / ${org ? "организатор" : "волонтёр"}`);
       }
       case "pub_count": {
@@ -311,6 +328,11 @@ const PGAS = (() => {
         return MANUAL(`тип материала «${a.kindText}» не распознан`);
       }
       case "pub_role": {
+        if (/руководитель информационного направления/i.test(a.text)) {
+          if (/волонт[её]рск/i.test(a.context)) return R(7, "табл. 11, п. 4");
+          if (!/информационному обеспечению/i.test(a.context)) return MANUAL("уточните раздел табл. 11 (п. 4 или 5)");
+        }
+        if (/санитарной тройки.*менее 300/i.test(a.text)) return R(5, "табл. 11, п. 1");
         const r = T11.find(([re]) => re.test(a.text));
         return r ? R(r[1], "табл. 11: роль в объединении") : MANUAL("роль в объединении не найдена в табл. 11");
       }
@@ -323,10 +345,21 @@ const PGAS = (() => {
           : /регион|ведомств/i.test(a.text) ? "Региональный" : null;
         if (!lvl) return MANUAL("уровень мероприятия не распознан");
         const row = T12[`${form}|${lvl}|${stageOf(a.text)}`];
+        if (!row) return MANUAL("этап не предусмотрен в табл. 12");
         const res = (a.result || "").toLowerCase();
         const i = /гран/.test(res) ? 0 : /дипломант|призер|призёр/.test(res) ? 4 : /участ/.test(res) ? 5 : placeNo(res);
-        if (i == null) return MANUAL(`итог «${a.result}» не распознан`);
+        if (i == null || row[i] == null) return MANUAL(`итог «${a.result}» не распознан`);
         return R(row[i], `табл. 12: ${form}, ${lvl}, ${stageOf(a.text)}, ${a.result}`);
+      }
+      case "cult_team": {
+        if (/руководител|лидер/i.test(a.role)) return R(10, "табл. 13: руководитель или лидер");
+        if (!/участник|член/i.test(a.role)) return MANUAL("не указана роль в творческом коллективе");
+        const t = a.tenure;
+        if (/более (2|двух) лет|свыше (2|двух) лет/i.test(t)) return R(8, "табл. 13: стаж более двух лет");
+        if (/менее (1|одного) года|до (1|одного) года/i.test(t)) return R(2, "табл. 13: стаж менее года");
+        if (/1\s*(?:до|[-–—])\s*2/i.test(t)) return R(4, "табл. 13: стаж от года до двух");
+        if (a.months == null) return MANUAL("не указан стаж в творческом коллективе");
+        return R(a.months > 24 ? 8 : a.months >= 12 ? 4 : 2, "табл. 13: стаж в коллективе");
       }
       case "cult_conduct": {
         const t = (a.level || "").toLowerCase();
@@ -339,10 +372,13 @@ const PGAS = (() => {
         const r = T14.find(([re]) => re.test(a.level || ""));
         if (!r) return MANUAL(`уровень соревнований «${a.level}» нет в табл. 14`);
         const p = placeNo(a.place);
+        if (!(p >= 1 && p <= 3) && a.participants != null && a.participants < 6)
+          return R(0, "п. 7.2: менее шести участников или команд");
         const pts = r[1][p >= 1 && p <= 3 ? p - 1 : 3];
         return R(pts, `табл. 14: ${a.level}, ${p ? p + " место" : "участник"}`);
       }
       case "sport_title": {
+        if (/кандидат в мастера/i.test(a.text)) return R(0, "звание не входит в табл. 15");
         const r = T15.find(([re]) => re.test(a.text));
         return r ? R(r[1], "табл. 15: спортивное звание") : MANUAL("звание не найдено в табл. 15");
       }
@@ -356,13 +392,21 @@ const PGAS = (() => {
   const MONTHS = { января: 1, февраля: 2, марта: 3, апреля: 4, мая: 5, июня: 6, июля: 7,
     августа: 8, сентября: 9, октября: 10, ноября: 11, декабря: 12 };
   function ruDate(t) {
-    const m = /(\d{1,2})\s+([а-я]+)\s+(\d{4})/.exec((t || "").trim());
-    return m && MONTHS[m[2]]
-      ? `${m[3]}-${String(MONTHS[m[2]]).padStart(2, "0")}-${m[1].padStart(2, "0")}` : null;
+    const m = /^(\d{1,2})(?:\s+([а-я]+)\s+|\.(\d{1,2})\.)(\d{4})/.exec((t || "").trim().toLowerCase());
+    if (!m) return null;
+    const month = MONTHS[m[2]] || Number(m[3]);
+    if (!(month >= 1 && month <= 12 && +m[1] >= 1 && +m[1] <= new Date(+m[4], month, 0).getDate())) return null;
+    return `${m[4]}-${String(month).padStart(2, "0")}-${m[1].padStart(2, "0")}`;
   }
 
   // Подписи полей, на которых заканчивается многострочное значение
   const FIELD_STOP = /^(Ссылка|Публикация из|Наличие иностранцев|В публикации|Порядок аффилиации|Квартиль|Количество|Место проведения|Документ|Идентификатор|Дата|Организатор|Страна|Город|Этап проведения|География|Вид участия|Тип участия|Итог|Укажите|Число спикеров)/;
+
+  function duration(t) {
+    const m = /^(\d+)\s*(месяц|мес\.|лет|год)/i.exec(t);
+    if (!m) return null;
+    return /^мес/i.test(m[2]) ? +m[1] : +m[1] * 12 + +(t.match(/(\d+)\s*мес/i)?.[1] || 0);
+  }
 
   function parseItem(url, A) {
     const at = (label) => A.findIndex((l) => l === label || l === label + ":" || l.replace(/:$/, "") === label);
@@ -377,31 +421,42 @@ const PGAS = (() => {
     };
     const firstDate = (...labels) => { for (const l of labels) { const d = ruDate(nx(l)); if (d) return d; } return null; };
 
+    const field = (...labels) => labels.map(val).find(Boolean) || "";
+    const yesNo = (...labels) => {
+      const t = field(...labels);
+      return /^да$/i.test(t) ? true : /^нет$/i.test(t) ? false : null;
+    };
     const cat = A[0] || "";
     const a = { id: url.replace(/\/$/, "").split("/").pop(), category: cat,
-      name: nx("Название") || nx("Наименование") || cat,
+      name: field("Название мероприятия", "Наименование мероприятия", "Название соревнования") || nx("Название") || nx("Наименование") || cat,
+      eventId: field("ID мероприятия", "Идентификатор мероприятия"),
+      activityId: field("Идентификатор деятельности", "ID деятельности"),
+      stage: field("Этап проведения мероприятия", "Этап мероприятия", "Этап проведения", "Этап"),
+      location: field("Место проведения", "Место проведения соревнований"),
+      sport: val("Вид спорта"),
+      paid: yesNo("В рамках трудовой деятельности", "По договору ГПХ"),
       date: firstDate("Дата окончания деятельности", "Дата окончания вашей деятельности", "Дата последней публикации",
         "Дата начала мероприятия", "Дата мероприятия", "Дата проведения", "Дата начала", "Дата публикации",
-        "Дата выдачи охранного документа", "Дата выхода", "Дата приоритета", "Дата окончания работ", "Дата первой публикации"),
+        "Дата выдачи охранного документа", "Дата выхода", "Дата приоритета", "Дата окончания работ", "Дата первой публикации", "Дата достижения", "Дата присвоения", "Дата награждения", "Дата выдачи", "Дата окончания"),
       // У неверифицированных достижений на странице есть кнопка «Редактировать»
-      verified: !A.includes("Редактировать") };
+      verified: A.includes("Отправить на отмену верификации") || (!A.includes("Редактировать") && !A.some(t => /^(На верификации|Не верифицировано|Отправить на верификацию|Ожидает верификации|Отклонено)$/i.test(t))) };
     const set = (section, rule, extra = {}) => Object.assign(a, { section, rule }, extra);
     const fixed = FIXED_PUBLIC.find(([re]) => re.test(cat));
 
     // ---------- учебная
     if (cat.startsWith("Учебная деятельность (победа")) {
       const t = block("Профиль");
-      set("study", "study_comp", { profile: /предметн/i.test(t) ? "Предметный" : "Профильный", level: t,
-        stage: val("Этап проведения мероприятия"), place: val("Место") || t });
+      set("study", "study_comp", { profile: /предметн/i.test(t) ? "Предметный" : "Профильный", level: val("Уровень мероприятия") || val("География участников") || t,
+        place: val("Место") || t });
     } else if (cat.startsWith("Интеллектуальные конкурсы")) {
       // Поля «профильный/предметный» здесь нет: по определению алгоритма это предметные мероприятия
       set("study", "study_comp", { profile: "Предметный", profileGuessed: true, level: val("Уровень мероприятия"),
-        stage: val("Этап проведения мероприятия"), place: val("Место") });
+        place: val("Место") });
     } else if (cat.startsWith("Олимпиада «Я")) {
       set("study", "study_yap", { text: block("Вид мероприятия") });
     // ---------- научная
     } else if (cat.startsWith("Награды за результаты НИР")) {
-      set("science", "sci_nir", { level: val("Уровень мероприятия"), form: val("Вид участия"), place: val("Результат (место)") });
+      set("science", "sci_nir", { level: val("Уровень мероприятия"), talk: yesNo("Участие с докладом", "Наличие доклада"), form: val("Вид участия"), place: val("Результат (место)") });
     } else if (cat.startsWith("Публикации в научных журналах")) {
       set("science", "sci_journal", { index: block("Журнал, индексируемый в") });
     } else if (cat.startsWith("Публикации в сборниках")) {
@@ -411,15 +466,31 @@ const PGAS = (() => {
     } else if (cat.startsWith("Интеллектуальная собственность")) {
       set("science", "sci_ip", { kindText: val("Тип") });
     } else if (cat.startsWith("Участие в научно-исследовательских")) {
-      set("science", "sci_niokr");
+      const inclusion = firstDate("Дата включения в коллектив", "Дата включения в состав", "Дата вступления в коллектив");
+      set("science", "sci_niokr", { date: inclusion || a.date, estimatedDate: !inclusion });
     // ---------- общественная
-    } else if (cat.startsWith("Мероприятия университета")) {
-      const g = at("Группа/категория мероприятия");
-      let q = A.findIndex((l, k) => k > g && l === "Количество участников");
-      if (q < 0) q = g + 3;
-      const seg = A.slice(g + 1, q);   // название группы может разбиться на несколько строк
-      set("public", "pub_event", { group: seg.slice(0, -1).join(" "), level: seg[seg.length - 1] || "",
-        status: nx("Укажите статус") });
+    } else if (cat.startsWith("Мероприятия университета") ||
+               cat.replace(/\s+/g, " ") === "Проведение (обеспечение проведения) мероприятий") {
+      const g = A.findIndex(l => /^Группа\s*\/\s*категория( мероприятия)?:?$/.test(l));
+      const status = nx("Укажите статус") || val("Статус участника мероприятия") ||
+        val("Статус участника") || val("Роль в мероприятии") || val("Статус") || val("Вид участия");
+      let level = val("Уровень мероприятия") || val("Уровень");
+      const seg = [];
+      // В общем поле последняя строка — уровень, а группа может занимать несколько строк.
+      if (g >= 0) {
+        for (const line of A.slice(g + 1)) {
+          if ((FIELD_STOP.test(line) && !/^Город/i.test(line)) || /^(Статус|Роль|Уровень|Редактировать|Отправить )/.test(line)) break;
+          seg.push(line);
+        }
+        if (!level && seg.length > 1) level = seg.pop();
+      }
+      set("public", "pub_event", {
+        group: seg.join(" ") || val("Группа мероприятия"), level, status,
+        internal: yesNo("Внутренняя деятельность объединения"),
+        selection: yesNo("Конкурсный отбор"), referral: yesNo("Направление от университета"),
+        government: yesNo("Участие органов исполнительной власти"),
+        local: yesNo("По месту нахождения университета")
+      });
     } else if (cat.startsWith("Создание видеороликов")) {
       set("public", "pub_video", { kindText: val("Тип видеоролика"), status: val("Статус") });
     } else if (cat.startsWith("Медиа обеспечение")) {
@@ -439,29 +510,42 @@ const PGAS = (() => {
     } else if (cat.startsWith("Создание информационных материалов")) {
       set("public", "pub_infomat", { kindText: val("Тип информационного материала") });
     } else if (cat.startsWith("Общественно полезная деятельность в составе")) {
-      set("public", "pub_role", { text: block("Наименование деятельности") });
+      set("public", "pub_role", { text: [block("Наименование деятельности"), val("Роль")].join(" "), context: A.join(" ") });
     } else if (fixed) {
-      set("public", "fixed", { points: fixed[1], why: `табл. 10: ${fixed[2]}` });
+      set("public", "fixed", { points: fixed[1], why: `табл. ${/^Осуществление верстки|^Разработка сайта/.test(cat) ? 8 : 10}: ${fixed[2]}` });
     // ---------- культурно-творческая
     } else if (cat.startsWith("Мероприятия в культурно-творческой")) {
-      set("culture", "cult_award", { text: block("Вид участия"), result: val("Итог") });
-    } else if (cat.startsWith("Участие в проведении (обеспечении проведения) публичной культурно")) {
-      set("culture", "cult_conduct", { level: val("Уровень") });
+      set("culture", "cult_award", { text: [block("Вид участия"), a.stage, val("Уровень мероприятия"), val("География участников"), val("Этап проведения")].join(" "), result: val("Итог") });
+    } else if (/^Участие в творческих (коллективах|объединениях)/i.test(cat)) {
+      const role = field("Роль в коллективе", "Роль", "Статус", "Статус участника", "Статус в коллективе", "Критерий");
+      const tenure = field("Стаж", "Стаж участия", "Стаж в коллективе", "Стаж участия в коллективе", "Стаж (месяцев)") || role;
+      set("culture", "cult_team", { role, tenure, months: duration(tenure) ?? lowerBound(val("Стаж (месяцев)")) });
+    } else if (cat.startsWith("Участие в проведении (обеспечении проведения) публичной культурно") || cat === "Творческая деятельность") {
+      set("culture", "cult_conduct", { level: val("Уровень") || val("Уровень мероприятия") });
     } else if (cat.startsWith("Публичное представление")) {
       set("culture", "fixed", { points: 1, why: "табл. 13: публичное представление произведения" });
     } else if (cat.startsWith("Систематическое участие")) {
       set("culture", "pub_count", { table: T13_SYS, tableName: "табл. 13: систематическое участие", count: nx("Выберите количество") });
     // ---------- спортивная
     } else if (cat.startsWith("Участие в спортивном соревновании")) {
-      set("sport", "sport_comp", { level: val("Уровень соревнований"), place: val("Результат") });
+      set("sport", "sport_comp", { level: val("Уровень соревнований"), participants: lowerBound(field("Количество участников в категории", "Количество команд в категории", "Количество участников или команд", "Количество участников", "Количество команд")), place: val("Результат") });
     } else if (cat.startsWith("Золотой знак ГТО")) {
-      set("sport", "fixed", { points: 2, why: "п. 7.7: золотой знак ГТО (без понижения)", noDecay: true });
+      set("sport", "fixed", { points: 2, why: "п. 7.7: золотой знак ГТО (без понижения)", noDecay: true, currentAge: yesNo("Соответствие текущей возрастной ступени") });
     } else if (cat.startsWith("Наличие спортивного звания")) {
       set("sport", "sport_title", { text: A.join(" | ") });
     } else if (NO_POINTS.test(cat)) {
       set("study", "nopoints");
     } else {
       set("other", "unknown");
+    }
+    if (a.section === "public") {
+      a.excludedWork = yesNo("В рамках деятельности куратора") === true ||
+        yesNo("Рекламная публикация", "Репост") === true ||
+        (a.table === T8_VISUAL && yesNo("Использование искусственного интеллекта", "Использование стоковых фотографий") === true);
+      a.months = duration(field("Стаж", "Продолжительность деятельности")) ?? lowerBound(val("Количество месяцев"));
+      a.start = firstDate("Дата начала деятельности", "Дата начала вашей деятельности");
+      a.end = firstDate("Дата окончания деятельности", "Дата окончания вашей деятельности");
+      a.media = /^табл\. 8/.test(a.tableName || a.why) || ["pub_media", "pub_video", "pub_infomat"].includes(a.rule);
     }
     return a;
   }
@@ -494,19 +578,107 @@ const PGAS = (() => {
   }
 
   // ------------------------------------------------------------ расчёт и отчёт
-  function report(fio, items, today, includeUnverified = false) {
+  function minMonths(a) {
+    if (a.rule === "pub_role" || /^(Деятельность в (стипендиальной комиссии|юридической клинике)|Деятельность старосты)/.test(a.category)) return 3;
+    return /^Деятельность по техническому сопровождению/.test(a.category) ? 6 : 0;
+  }
+  function tooShort(a) {
+    const n = minMonths(a);
+    if (!n) return false;
+    if (a.months != null) return a.months < n;
+    if (!a.start || !a.end) return false;
+    const [y, m, d] = isoParts(a.start);
+    return monthsBack(new Date(y, m - 1, d), -n) > new Date(a.end + "T00:00:00");
+  }
+
+  // Подтверждающие документы и часть полей недоступны на странице достижения.
+  function checks(a, k) {
+    const notes = [];
+    if (a.estimatedDate) notes.push("сверьте дату включения в коллектив исполнителей (п. 4.2)");
+    if (a.rule === "sci_nir" && !placeNo(a.place) && !/лауреат|специальн/i.test(a.place) && a.talk == null && !/с докладом/i.test(a.form))
+      notes.push("требуется участие с докладом (стр. 9)");
+    if (a.rule === "pub_event") {
+      if (groupNo(a.group) === 3 && !/спортив/i.test(a.group) && (a.government == null ||
+          (a.local == null && !["Россия", "Федеральный округ"].includes(publicLevel(a.level)))))
+        notes.push("проверьте участие органов власти и место проведения (п. 5.10)");
+      if (roleIdx(a.status) === 4 && !a.selection && !a.referral) notes.push("проверьте отбор или направление (п. 5.17.1)");
+    }
+    if (minMonths(a) && a.months == null && !(a.start && a.end)) notes.push("требуется стаж от " + minMonths(a) + " мес.");
+    if (a.media && k === 0.5) notes.push("уточните срок у комиссии (п. 5.12 и табл. 8–9.1)");
+    if (a.noDecay && a.currentAge == null) notes.push("проверьте возрастную ступень ГТО (п. 7.7)");
+    if (a.rule === "sport_comp") {
+      const p = placeNo(a.place);
+      if (!(p >= 1 && p <= 3) && a.participants == null) notes.push("проверьте минимум 6 участников или команд в категории (п. 7.2)");
+      if (!a.location || !a.sport) notes.push("проверьте совпадение места, даты и ранга соревнований (п. 7.3)");
+    }
+    if (a.table === T13_SYS) notes.push("исключите из количества отдельно заявленные мероприятия (стр. 21)");
+    return notes;
+  }
+
+  const norm = s => (s || "").toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+  function duplicateReason(a, b) {
+    if (a.id && a.id === b.id && a.category === b.category && a.rule === b.rule) return "повтор карточки";
+    if (a.section !== b.section) return "";
+    const sameEvent = a.eventId && a.eventId === b.eventId;
+    if (a.section === "public" && a.activityId && a.activityId === b.activityId) return "одна деятельность (п. 5.3)";
+    if (a.rule === "sport_comp" && b.rule === a.rule) {
+      if (a.date === b.date && a.location && norm(a.location) === norm(b.location)) return "одни дата и место (п. 7.3)";
+      if (a.sport && norm(a.sport) === norm(b.sport) && norm(a.level) === norm(b.level))
+        return "один вид спорта и ранг (п. 7.3)";
+    }
+    if (a.rule !== b.rule) return "";
+    if (a.rule === "pub_event" && sameEvent && norm(a.status) === norm(b.status)) return "одна роль на мероприятии (п. 5.3)";
+    if (a.rule === "study_comp" || a.rule === "sci_nir") {
+      const stages = a.stage && b.stage && norm(a.stage) !== norm(b.stage);
+      if (sameEvent || (stages && !a.eventId && !b.eventId && a.name && a.name !== a.category &&
+          norm(a.name) === norm(b.name) && a.date.slice(0, 4) === b.date.slice(0, 4) && norm(a.level) === norm(b.level)))
+        return "лучший результат мероприятия (п. 3.3.5 или стр. 9)";
+    }
+    return "";
+  }
+
+  function report(fio, items, today, includeUnverified = false, grades = null) {
     today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
     const totals = Object.fromEntries(Object.keys(LABELS).map((k) => [k, 0]));
-    const rows = [], manual = [], skipped = [], nopoints = [];
+    const rows = [], manual = [], skipped = [], nopoints = [], candidates = [], excluded = [], review = [];
     for (const a of items) {
       if (!includeUnverified && !a.verified) { skipped.push(a); continue; }
+      if (a.date && new Date(a.date + "T00:00:00") > today) {
+        excluded.push([a, "позже даты расчёта (" + a.date + ")"]);
+        continue;
+      }
       const [base, why, flag] = basePoints(a);
       if (flag === "nopoints") { nopoints.push(a); continue; }
       if (base == null || !a.date || !LABELS[a.section]) { manual.push([a, a.date ? why : "не найдена дата"]); continue; }
       const [k, period] = a.noDecay ? [1, "без понижения"] : ageCoeff(a.date, today);
       const final = base * k;
+      candidates.push({ a, base, k, final, why, period });
+    }
+    // Сравниваем баллы после понижения. Не удаляем исходные карточки из кеша.
+    candidates.sort((x, y) => y.final - x.final || Number(y.a.verified) - Number(x.a.verified));
+    for (const row of candidates) {
+      const { a, k, final } = row;
+      if (final > 0) {
+        const best = rows.find(r => r.final > 0 && duplicateReason(a, r.a));
+        if (best) {
+          excluded.push([a, duplicateReason(a, best.a) + ", учтено id " + best.a.id]);
+          continue;
+        }
+        const notes = checks(a, k);
+        const possible = rows.find(r => r.final > 0 && a.section === r.a.section && a.name && a.name !== a.category &&
+          norm(a.name) === norm(r.a.name) && !(a.eventId && r.a.eventId && a.eventId !== r.a.eventId) &&
+          (a.section === "public" || ["study_comp", "sci_nir"].includes(a.rule) && a.rule === r.a.rule));
+        if (possible) notes.push("возможный повтор с id " + possible.a.id + ", проверьте обе записи");
+        if (notes.length) review.push([a, notes.join(", ")]);
+      }
       totals[a.section] += final;
-      rows.push({ a, base, k, final, why, period });
+      rows.push(row);
+    }
+    let studyNote = "Баллы за оценки не добавлены. Введите число аттестаций и средний балл для расчёта по п. 3.1.";
+    if (grades && Number.isSafeInteger(grades.n) && grades.n >= 2 && grades.d >= 3 && grades.d <= 5) {
+      const bonus = grades.n * grades.d * 0.2;
+      totals.study += bonus;
+      studyNote = `За оценки добавлено ${grades.n} × ${fmt(grades.d)} × 0,2 = ${fmt(bonus)}. Проверьте условия п. 3.1–3.2 (две последние аттестации и пересдачи).`;
     }
     const order = Object.keys(LABELS);
     rows.sort((x, y) => order.indexOf(x.a.section) - order.indexOf(y.a.section) || y.final - x.final || x.a.date.localeCompare(y.a.date));
@@ -519,7 +691,7 @@ const PGAS = (() => {
     out.push(`ИТОГО - ${fmt(Object.values(totals).reduce((x, y) => x + y, 0))}`,
       "",
       "Рейтинг ПГАС составляется отдельно по каждой номинации.",
-      "В учебной номинации к этим баллам прибавляются баллы за оценки (N × d × 0,2) — их расширение не считает.",
+      studyNote,
       "", "Подробно:");
     for (const s of order) {
       const sub = rows.filter((r) => r.a.section === s);
@@ -536,10 +708,12 @@ const PGAS = (() => {
         out.push(`  - ${a.name.slice(0, 80)} (${a.category}, id ${a.id})${why ? " — " + why : ""}`);
       }
     };
+    list("Проверьте условия (баллы включены предварительно):", review);
+    list("Исключены из расчёта:", excluded);
     list("Не удалось оценить автоматически (учтены как 0):", manual);
     list("Не дают баллов по алгоритму ПГАС:", nopoints);
     list("Не учтены (не верифицированы):", skipped);
-    return { text: out.join("\n") + "\n", totals };
+    return { text: out.join("\n") + "\n", totals, reviewCount: review.length + manual.length };
   }
 
   return { collect, report, parseItem, basePoints, LABELS };
@@ -554,7 +728,7 @@ if (api && api.runtime && api.runtime.onMessage) {
       const tell = (n, total) => { try { Promise.resolve(api.runtime.sendMessage({ type: "pgas-progress", n, total })).catch(() => {}); } catch (e) {} };
       const incl = msg.includeUnverified === true;
       (msg.refresh || !cache ? PGAS.collect(tell).then((d) => (cache = d)) : Promise.resolve(cache))
-        .then(({ fio, items }) => sendResponse({ ok: true, ...PGAS.report(fio, items, today, incl), count: items.length,
+        .then(({ fio, items }) => sendResponse({ ok: true, ...PGAS.report(fio, items, today, incl, msg.grades), count: items.length,
           unverified: items.filter((a) => !a.verified).length, labels: PGAS.LABELS }))
         .catch((e) => sendResponse({ ok: false, error: String(e) }));
       return true; // ответ придёт асинхронно
