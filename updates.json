@@ -26,6 +26,16 @@
               "strict_min_version": "140.0"
             }
           }
+        },
+        {
+          "version": "1.5.1",
+          "update_link": "https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/releases/download/firefox-v1.5.1/pgasplusplus-1.5.1.xpi",
+          "update_hash": "sha256:fcc0f2778a2a43244389dff86adfe3c466bc6f89204493da393a967fac2b9172",
+          "applications": {
+            "gecko": {
+              "strict_min_version": "140.0"
+            }
+          }
         }
       ]
     }
