@@ -472,14 +472,18 @@ const PGAS = (() => {
     } else if (cat.startsWith("Мероприятия университета") ||
                cat.replace(/\s+/g, " ") === "Проведение (обеспечение проведения) мероприятий") {
       const g = A.findIndex(l => /^Группа\s*\/\s*категория( мероприятия)?:?$/.test(l));
-      const status = nx("Укажите статус") || val("Статус участника мероприятия") ||
+      // В личной карточке «Укажите ваш статус», в коллективной — «Укажите статус участников».
+      const statusLabel = /^Укажите\s+(?:ваш\s+)?статус(?:\s|:|$)/i;
+      const statusIndex = A.findIndex(l => statusLabel.test(l));
+      const status = (statusIndex >= 0 && A[statusIndex + 1]) || val("Статус участника мероприятия") ||
         val("Статус участника") || val("Роль в мероприятии") || val("Статус") || val("Вид участия");
       let level = val("Уровень мероприятия") || val("Уровень");
       const seg = [];
       // В общем поле последняя строка — уровень, а группа может занимать несколько строк.
       if (g >= 0) {
         for (const line of A.slice(g + 1)) {
-          if ((FIELD_STOP.test(line) && !/^Город/i.test(line)) || /^(Статус|Роль|Уровень|Редактировать|Отправить )/.test(line)) break;
+          if (statusLabel.test(line) || (FIELD_STOP.test(line) && !/^Город/i.test(line)) ||
+              /^(Статус|Роль|Уровень|Редактировать|Отправить )/.test(line)) break;
           seg.push(line);
         }
         if (!level && seg.length > 1) level = seg.pop();
