@@ -1,0 +1,43 @@
+name: Firefox GitHub updates
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/firefox-sync.yml, tools/sync_firefox.py]
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ["Firefox Add-ons"]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: firefox-github-updates
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    if: github.repository == 'LE-Rabotaem-for-Respect/pgasplusplus' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: main
+          fetch-depth: 0
+      - run: python3 tools/test_sync_firefox.py
+      - name: Mirror a new public Mozilla build
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 tools/sync_firefox.py --publish
+      - name: Publish update manifest
+        run: |
+          if git diff --quiet -- updates.json; then exit 0; fi
+          git config user.name kirshtald
+          git config user.email "$(git log -1 --author='^kirshtald <' --format=%ae -- manifest.json)"
+          git add -- updates.json
+          git commit -m "Firefox: обновить updates.json после публикации в Mozilla"
+          git push origin HEAD:main

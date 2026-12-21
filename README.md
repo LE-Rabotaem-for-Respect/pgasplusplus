@@ -38,9 +38,12 @@ GitHub видит сетевой адрес запроса. Расширение
 1. Откройте [ПГАС++ в Firefox Add-ons](https://addons.mozilla.org/ru/firefox/addon/pgasplusplus/) и нажмите «Добавить в Firefox».
 2. Разрешите доступ к `i.sfu-kras.ru`. Для установки нужен Firefox 140+ на компьютере или 142+ на Android.
 
-Версия из магазина получает обновления через Mozilla. Старые сборки с собственным адресом обновлений
-начиная с 1.2 проверяют `updates.json` на GitHub. Если в Firefox установлена такая сборка,
-перейдите на [версию из магазина](https://addons.mozilla.org/ru/firefox/addon/pgasplusplus/), чтобы получать новые выпуски напрямую от Mozilla.
+Версия из магазина получает обновления через Mozilla. Сборки 1.2 и 1.3 из GitHub проверяют
+[`updates.json`](updates.json). Начиная с 1.5, после публикации в каталоге Mozilla
+[GitHub Actions](https://github.com/LE-Rabotaem-for-Respect/pgasplusplus/actions/workflows/firefox-sync.yml) копирует подписанный XPI в релизы
+и обновляет этот файл. Проверка запланирована дважды в час. После установки такого обновления
+Firefox продолжит обновлять расширение напрямую через Mozilla.
+Для ручной проверки откройте `about:addons` → ⚙ → «Проверить наличие обновлений».
 
 **Firefox (временно, для разработки)**
 1. Откройте `about:debugging#/runtime/this-firefox`.
